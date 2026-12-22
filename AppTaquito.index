@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full bg-slate-950 text-slate-100">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controle de Estoque - Taquito el mexicanito</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@800;900&display=swap" rel="stylesheet">
+  
+  <!-- Firebase SDK Compat (Funciona abrindo direto via file:// ou hospedado) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            brand: ['Outfit', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            taquito: {
+              red: '#C8102E',
+              redHover: '#a30b23',
+              green: '#008751',
+              greenHover: '#006c40',
+              yellow: '#FF9E1B',
+              yellowDark: '#e0860d',
+              dark: '#121418',
+              card: '#1a1d24'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    input, button, select, textarea {
+      font-size: 16px !important;
+    }
+    .custom-select {
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+      background-position: right 0.3rem center;
+      background-repeat: no-repeat;
+      background-size: 1.1em 1.1em;
+      padding-right: 1.4rem;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-full flex flex-col font-sans bg-slate-950 text-slate-100 selection:bg-taquito-red selection:text-white">
+
+  <!-- ==================== TELA DE SELEÇÃO INICIAL ==================== -->
+  <div id="selector-screen" class="min-h-screen flex flex-col justify-between p-4 max-w-xl mx-auto w-full animate-fade-in">
+    
+    <!-- Cabeçalho da Tela Inicial -->
+    <div class="pt-6 pb-4 flex flex-col items-center text-center">
+      <div class="w-20 h-20 rounded-full bg-taquito-yellow p-1.5 flex items-center justify-center shadow-xl shadow-taquito-yellow/20 border-2 border-taquito-green mb-4">
+        <svg class="w-full h-full text-taquito-red" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="50" cy="50" r="46" stroke="#008751" stroke-width="8" stroke-dasharray="6 4"/>
+          <circle cx="50" cy="50" r="36" stroke="#C8102E" stroke-width="6"/>
+          <circle cx="50" cy="50" r="28" fill="#FF9E1B"/>
+          <text x="50" y="52" text-anchor="middle" dominant-baseline="middle" font-family="Outfit, sans-serif" font-weight="900" font-size="28" fill="#C8102E">T</text>
+        </svg>
+      </div>
+      <h1 class="font-brand font-black text-2xl sm:text-3xl tracking-wider text-taquito-red uppercase leading-none">
+        TAQUITO
+      </h1>
+      <p class="text-xs font-bold text-taquito-yellow tracking-widest lowercase mt-1">
+        el mexicanito • controle de estoque
+      </p>
+      <div class="h-1 w-32 rounded-full flex overflow-hidden mt-3">
+        <div class="h-full flex-1 bg-taquito-green"></div>
+        <div class="h-full flex-1 bg-taquito-yellow"></div>
+        <div class="h-full flex-1 bg-taquito-red"></div>
+      </div>
+    </div>
+
+    <!-- Opções de Setor -->
+    <div class="my-auto py-4 flex flex-col gap-4">
+      <p class="text-center text-sm text-slate-300 font-medium">
+        Qual contagem de estoque você vai fazer agora?
+      </p>
+
+      <!-- Card Proteínas -->
+      <button 
+        onclick="selectSector('proteinas')"
+        class="group relative bg-slate-900 hover:bg-slate-800/90 border-2 border-slate-800 hover:border-taquito-red rounded-2xl p-5 text-left transition-all shadow-lg active:scale-[0.98] flex items-center gap-4"
+      >
+        <div class="w-14 h-14 rounded-2xl bg-taquito-red/15 border border-taquito-red/40 flex items-center justify-center text-3xl shrink-0 group-hover:scale-105 transition-transform">
+          🍖
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-brand font-extrabold text-lg text-slate-100 uppercase tracking-wide group-hover:text-taquito-yellow transition-colors">
+              Proteínas & Tortillas
+            </h2>
+            <span class="text-slate-500 group-hover:text-taquito-yellow text-lg">→</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">
+            Carnes, camarão, pimentas, tortillas de trigo/milho e avisos gerais.
+          </p>
+          <div id="preview-proteinas" class="text-[11px] text-emerald-400/90 font-medium mt-2 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span>Carregando status da nuvem...</span>
+          </div>
+        </div>
+      </button>
+
+      <!-- Card Hortifruti & Molhos -->
+      <button 
+        onclick="selectSector('hortifruti')"
+        class="group relative bg-slate-900 hover:bg-slate-800/90 border-2 border-slate-800 hover:border-taquito-green rounded-2xl p-5 text-left transition-all shadow-lg active:scale-[0.98] flex items-center gap-4"
+      >
+        <div class="w-14 h-14 rounded-2xl bg-taquito-green/15 border border-taquito-green/40 flex items-center justify-center text-3xl shrink-0 group-hover:scale-105 transition-transform">
+          🥬
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-brand font-extrabold text-lg text-slate-100 uppercase tracking-wide group-hover:text-taquito-yellow transition-colors">
+              Hortifruti & Molhos
+            </h2>
+            <span class="text-slate-500 group-hover:text-taquito-yellow text-lg">→</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">
+            Verduras, legumes, temperos frescos, queijos, cremes e doces.
+          </p>
+          <div id="preview-hortifruti" class="text-[11px] text-emerald-400/90 font-medium mt-2 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span>Carregando status da nuvem...</span>
+          </div>
+        </div>
+      </button>
+    </div>
+
+    <!-- Rodapé da Tela Inicial -->
+    <div class="text-center pb-4 pt-2">
+      <span class="text-[11px] font-medium tracking-wide text-slate-500">
+        Taquito el mexicanito • Desenvolvido <strong class="text-taquito-yellow font-semibold">by Elton Ferreira</strong>
+      </span>
+    </div>
+  </div>
+
+  <!-- ==================== TELA PRINCIPAL DO ESTOQUE ==================== -->
+  <div id="app-screen" class="hidden min-h-full flex-col pb-40">
+
+    <!-- CABEÇALHO -->
+    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b-2 border-taquito-yellow/40 shadow-xl">
+      <div class="max-w-xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+        
+        <!-- Botão Voltar + Logo -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button 
+            onclick="backToSelector()"
+            class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center justify-center shrink-0 transition-all active:scale-95"
+            title="Trocar setor"
+          >
+            ←
+          </button>
+
+          <div class="w-10 h-10 rounded-full bg-taquito-yellow p-0.5 flex items-center justify-center shadow-md border-2 border-taquito-green shrink-0">
+            <svg class="w-full h-full text-taquito-red" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="50" cy="50" r="46" stroke="#008751" stroke-width="8" stroke-dasharray="6 4"/>
+              <circle cx="50" cy="50" r="36" stroke="#C8102E" stroke-width="6"/>
+              <circle cx="50" cy="50" r="28" fill="#FF9E1B"/>
+              <text x="50" y="52" text-anchor="middle" dominant-baseline="middle" font-family="Outfit, sans-serif" font-weight="900" font-size="28" fill="#C8102E">T</text>
+            </svg>
+          </div>
+          
+          <div class="min-w-0">
+            <h1 class="font-brand font-black text-base sm:text-lg tracking-wider text-taquito-red uppercase leading-none truncate">
+              TAQUITO
+            </h1>
+            <p id="header-subtitle" class="text-[11px] font-semibold text-taquito-yellow tracking-wider lowercase truncate mt-0.5">
+              el mexicanito
+            </p>
+          </div>
+        </div>
+
+        <!-- Indicador de Sincronização Firebase -->
+        <div id="save-status" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-taquito-green/10 border border-taquito-green/40 text-emerald-400 text-xs font-semibold shrink-0">
+          <span id="save-status-dot" class="w-2 h-2 rounded-full bg-taquito-green animate-pulse"></span>
+          <span id="save-status-text">Nuvem OK</span>
+        </div>
+
+      </div>
+      
+      <!-- FAIXA DECORATIVA -->
+      <div class="h-1 w-full flex">
+        <div class="h-full flex-1 bg-taquito-green"></div>
+        <div class="h-full flex-1 bg-taquito-yellow"></div>
+        <div class="h-full flex-1 bg-taquito-red"></div>
+      </div>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="max-w-xl mx-auto w-full px-4 pt-4 flex-1 flex flex-col gap-4">
+
+      <!-- CARD DO RESPONSÁVEL E INFOS -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-col gap-3">
+        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          
+          <div class="flex-1">
+            <label for="responsavel-input" class="block text-xs font-bold text-taquito-yellow uppercase tracking-wider mb-1">
+              👨‍🍳 Responsável pela Contagem
+            </label>
+            <input 
+              type="text" 
+              id="responsavel-input" 
+              placeholder="Nome do responsável" 
+              class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-taquito-yellow transition-colors font-semibold text-sm"
+              oninput="updateResponsavel(this.value)"
+            />
+          </div>
+          
+          <div class="flex flex-col sm:items-end justify-center gap-1 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800">
+            <div class="flex items-center justify-between sm:justify-end gap-2">
+              <span class="text-xs text-slate-400">Agora:</span>
+              <span id="current-datetime" class="text-xs font-bold text-slate-200 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">--/-- ----</span>
+            </div>
+            <div id="last-saved-info" class="text-[10px] text-slate-400 text-right">
+              Último envio: --
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- AVISOS / OBSERVAÇÕES (EXIBIDO QUANDO O SETOR POSSUI NOTAS) -->
+      <div id="notes-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg hidden">
+        <label for="notes-input" class="block text-xs font-bold text-taquito-yellow uppercase tracking-wider mb-1.5">
+          📝 Avisos / Observações
+        </label>
+        <textarea 
+          id="notes-input" 
+          rows="5" 
+          placeholder="Observações importantes..."
+          class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-taquito-yellow transition-colors text-sm" 
+          oninput="updateNotes(this.value)"
+        ></textarea>
+      </div>
+
+      <!-- RESUMO -->
+      <div id="summary" class="grid grid-cols-3 gap-2 text-center">
+        <button onclick="setStatusFilter('todos')" class="bg-slate-900 hover:bg-slate-800/80 border border-slate-800 rounded-xl py-2 transition-colors">
+          <div id="sum-total" class="text-lg font-extrabold text-slate-100">0</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Itens</div>
+        </button>
+        <button onclick="setStatusFilter('criticos')" class="bg-slate-900 hover:bg-slate-800/80 border border-taquito-yellow/30 rounded-xl py-2 transition-colors">
+          <div id="sum-alert" class="text-lg font-extrabold text-taquito-yellow">0</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Atenção</div>
+        </button>
+        <button onclick="setStatusFilter('zerados')" class="bg-slate-900 hover:bg-slate-800/80 border border-taquito-red/40 rounded-xl py-2 transition-colors">
+          <div id="sum-zero" class="text-lg font-extrabold text-red-400">0</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Zerados</div>
+        </button>
+      </div>
+
+      <!-- BARRA DE BUSCA + BOTÃO REINICIAR -->
+      <div class="flex flex-col gap-2.5">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+              🔍
+            </div>
+            <input 
+              type="text" 
+              id="search-input" 
+              placeholder="Buscar ingrediente..." 
+              class="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-8 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-taquito-yellow"
+              oninput="handleSearchInput()"
+            />
+            <button 
+              id="clear-search-btn"
+              onclick="clearSearch()"
+              class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-white text-sm"
+              title="Limpar busca"
+            >
+              ✕
+            </button>
+          </div>
+
+          <button 
+            onclick="openResetModal()"
+            class="bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-taquito-yellow border border-slate-800 px-3 py-2.5 rounded-xl transition-all flex items-center gap-1.5 text-xs font-medium shrink-0"
+            title="Zerar Quantidades"
+          >
+            <span>🔄</span> Zerar
+          </button>
+        </div>
+
+        <!-- FILTROS RÁPIDOS -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+          <button 
+            data-filter="todos" 
+            onclick="setStatusFilter('todos')"
+            class="filter-btn px-3 py-1.5 rounded-lg bg-taquito-yellow text-slate-950 font-bold border border-taquito-yellow/80 transition-all flex items-center gap-1 shrink-0"
+          >
+            📋 Todos
+          </button>
+          <button 
+            data-filter="criticos" 
+            onclick="setStatusFilter('criticos')"
+            class="filter-btn px-3 py-1.5 rounded-lg bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 transition-all flex items-center gap-1 shrink-0"
+          >
+            ⚠️ Atenção / Críticos
+          </button>
+          <button 
+            data-filter="zerados" 
+            onclick="setStatusFilter('zerados')"
+            class="filter-btn px-3 py-1.5 rounded-lg bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 transition-all flex items-center gap-1 shrink-0"
+          >
+            🔴 Zerados
+          </button>
+        </div>
+      </div>
+
+      <!-- CONTÊINER DAS CATEGORIAS -->
+      <div id="categories-container" class="flex flex-col gap-4">
+        <!-- Renderizado dinamicamente via JS -->
+      </div>
+
+      <!-- SENTINELA PARA DETECTAR O FINAL DA PÁGINA -->
+      <div id="bottom-sentinel" class="h-4 my-2"></div>
+
+    </main>
+
+    <!-- BARRA INFERIOR FIXA -->
+    <div id="copy-button-container" class="fixed bottom-0 inset-x-0 z-40 bg-slate-900/98 backdrop-blur-xl border-t-2 border-taquito-yellow/30 p-3 shadow-2xl transition-all duration-300 transform translate-y-full opacity-0 pointer-events-none">
+      <div class="max-w-xl mx-auto flex flex-col gap-2">
+        
+        <!-- BOTÃO PRINCIPAL UNIFICADO: SALVAR NO FIREBASE + COPIAR PRO WHATSAPP -->
+        <button 
+          id="btn-save-copy"
+          onclick="saveAndCopyWhatsApp(false)"
+          class="w-full bg-taquito-green hover:bg-taquito-greenHover active:bg-emerald-700 text-white font-extrabold py-3.5 px-4 rounded-xl shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2.5 text-base transition-all active:scale-[0.98]"
+        >
+          <span class="text-xl">💾📋</span>
+          <span>Salvar e Copiar para WhatsApp</span>
+        </button>
+
+        <!-- AÇÕES SECUNDÁRIAS -->
+        <div class="grid grid-cols-2 gap-2">
+          <button 
+            onclick="saveAndCopyWhatsApp(true)"
+            class="bg-slate-800 hover:bg-slate-700 text-taquito-yellow font-bold py-2.5 px-3 rounded-xl border border-taquito-yellow/40 flex items-center justify-center gap-1.5 text-xs sm:text-sm transition-all active:scale-[0.98]"
+          >
+            <span>⚠️</span>
+            <span>Salvar e Copiar Faltas</span>
+          </button>
+
+          <button 
+            onclick="saveAndOpenWhatsAppDirect()"
+            class="bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold py-2.5 px-3 rounded-xl border border-emerald-500/40 flex items-center justify-center gap-1.5 text-xs sm:text-sm transition-all active:scale-[0.98]"
+          >
+            <span>📲</span>
+            <span>Salvar e Abrir WhatsApp</span>
+          </button>
+        </div>
+
+        <!-- ASSINATURA RODAPÉ -->
+        <div class="text-center pt-0.5">
+          <span class="text-[11px] font-medium tracking-wide text-slate-400">
+            Taquito el mexicanito • Desenvolvido <strong class="text-taquito-yellow font-semibold">by Elton Ferreira</strong>
+          </span>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MODAL: ZERAR ESTOQUE -->
+  <div id="reset-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200 p-4">
+    <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 class="font-bold text-taquito-yellow flex items-center gap-2">
+          <span>🔄</span> Limpar Quantidades
+        </h3>
+        <button onclick="closeResetModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+
+      <div class="py-4 space-y-3">
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Os itens da cozinha são mantidos sempre fixos na lista. Escolha abaixo como deseja zerar:
+        </p>
+        
+        <button 
+          onclick="executeClearQuantities()" 
+          class="w-full text-left p-3.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-taquito-yellow transition-all group"
+        >
+          <div class="font-bold text-xs text-taquito-yellow group-hover:text-amber-300">Zerar apenas as Quantidades (Valores = 0)</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Mantém todas as unidades selecionadas, alterando somente os números para "0".</div>
+        </button>
+
+        <button 
+          onclick="executeFullReset()" 
+          class="w-full text-left p-3.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-taquito-red transition-all group"
+        >
+          <div class="font-bold text-xs text-taquito-red group-hover:text-red-400">Restaurar Lista Padrão Inicial</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Restaura os valores padrão originais deste setor.</div>
+        </button>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-slate-800">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST DE NOTIFICAÇÃO -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-taquito-green text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl border border-emerald-400 flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 transform -translate-y-2 whitespace-nowrap">
+    <span id="toast-icon">✓</span>
+    <span id="toast-msg">Mensagem</span>
+  </div>
+
+  <!-- ==================== LÓGICA DA APLICAÇÃO + FIREBASE ==================== -->
+  <script>
+    // Inicialização do Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyDGCg2f9wCMRNrPP0wqhPoJ2ZDUFVKz6ck",
+      authDomain: "motoristaappconsumo.firebaseapp.com",
+      projectId: "motoristaappconsumo",
+      storageBucket: "motoristaappconsumo.firebasestorage.app",
+      messagingSenderId: "509802976493",
+      appId: "1:509802976493:web:5990a4df08f508d8d828e4",
+      measurementId: "G-F4C1L95S6X"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.firestore();
+
+    // ==================== CONSTANTES E DADOS PADRÃO ====================
+    const UNIDADES_DISPONIVEIS = [
+      "un.", "pct.", "cx.", "½ cx.", "pç.", "mç.", "sachê", "barra", "pctinho"
+    ];
+
+    const UNIT_MAP = {
+      "Unidades": "un.",
+      "Pacotes": "pct.",
+      "Caixa": "cx.",
+      "Meia caixa": "½ cx.",
+      "Peças": "pç.",
+      "Maços": "mç.",
+      "Sachês": "sachê",
+      "Barras": "barra",
+      "Pacotinhos": "pctinho"
+    };
+
+    const SECTORS_CONFIG = {
+      proteinas: {
+        id: 'proteinas',
+        subtitle: 'el mexicanito • proteínas',
+        whatsappTitle: 'ESTOQUE DE PROTEÍNAS',
+        appFooter: 'App Taquito Proteínas',
+        storageKey: 'taquito_proteinas_v3',
+        firestoreDoc: 'proteinas',
+        hasNotes: true,
+        zeroOnlyKeywords: ["caixas"],
+        defaultData: {
+          responsavel: "Vânia",
+          notes: "03/11 trocou o Gás\nTúlio: comprar gás reserva\nTortillas trigo/milho\nLote: \nQuantidade: \nFoto: ",
+          lastUpdatedAt: null,
+          categories: [
+            {
+              name: "PROTEÍNAS",
+              icon: "🍖",
+              items: [
+                { name: "Costela", quantity: "7", unit: "pct." },
+                { name: "Chillie Beans", quantity: "7", unit: "pct." },
+                { name: "Fajitas Frango", quantity: "4", unit: "pct." },
+                { name: "Chilli Carne", quantity: "4", unit: "pct." },
+                { name: "Fajitas Carne", quantity: "4", unit: "pct." },
+                { name: "Pernil", quantity: "3", unit: "pct." },
+                { name: "Chilli Vegano", quantity: "5", unit: "pct." },
+                { name: "Frijoles", quantity: "2", unit: "pct." },
+                { name: "Frango Chipotle", quantity: "4", unit: "pct." },
+                { name: "Linguiça", quantity: "1", unit: "pct." },
+                { name: "Cupim", quantity: "2", unit: "pct." },
+                { name: "Califórnia", quantity: "1", unit: "pct." },
+                { name: "Cancun", quantity: "0.5", unit: "pct." },
+                { name: "Bolitas", quantity: "1.5", unit: "pct." },
+                { name: "Camarão", quantity: "16", unit: "pct." },
+                { name: "Pimentão porcionado", quantity: "5", unit: "pctinho" },
+                { name: "Al pastor", quantity: "7", unit: "pct." },
+                { name: "Tulipa", quantity: "4", unit: "pct." }
+              ]
+            },
+            {
+              name: "PIMENTAS",
+              icon: "🌶️",
+              items: [
+                { name: "Jalapeño", quantity: "3", unit: "un." },
+                { name: "Chipotle", quantity: "4", unit: "un." },
+                { name: "Habanero", quantity: "3", unit: "un." },
+                { name: "Salsa roja", quantity: "2", unit: "un." }
+              ]
+            },
+            {
+              name: "TORTILLAS",
+              icon: "🫓",
+              items: [
+                { name: "Trigo 6", quantity: "1", unit: "cx." },
+                { name: "Trigo 8", quantity: "0", unit: "cx." },
+                { name: "Trigo 10", quantity: "1", unit: "cx." },
+                { name: "Trigo 12", quantity: "1", unit: "cx." },
+                { name: "Milho 6", quantity: "5", unit: "pct." },
+                { name: "Milho 4", quantity: "3", unit: "pct." }
+              ]
+            }
+          ]
+        }
+      },
+      hortifruti: {
+        id: 'hortifruti',
+        subtitle: 'el mexicanito • hortifruti & molhos',
+        whatsappTitle: 'ESTOQUE DE COZINHA (HORTIFRUTI)',
+        appFooter: 'App Taquito Cozinha',
+        storageKey: 'taquito_hortifruti_v3',
+        firestoreDoc: 'hortifruti',
+        hasNotes: false,
+        zeroOnlyKeywords: ["abacate", "limão", "limao", "nutela", "nutella", "tomate", "doce de leite"],
+        defaultData: {
+          responsavel: "Paula",
+          notes: "",
+          lastUpdatedAt: null,
+          categories: [
+            {
+              name: "HORTIFRUTI",
+              icon: "🥬",
+              items: [
+                { name: "Alface", quantity: "16", unit: "un." },
+                { name: "Pimentão", quantity: "7", unit: "pctinho" },
+                { name: "Cenoura", quantity: "8", unit: "un." },
+                { name: "Acelga peça", quantity: "18", unit: "pç." },
+                { name: "Acelga cortadas", quantity: "0", unit: "un." },
+                { name: "Repolho", quantity: "3", unit: "un." },
+                { name: "Maço de Coentro", quantity: "1", unit: "mç." },
+                { name: "Maço de Salsinha", quantity: "1", unit: "mç." },
+                { name: "Maço de Cebolinha", quantity: "0", unit: "mç." },
+                { name: "Cebola roxa", quantity: "16", unit: "un." },
+                { name: "Cebola branca", quantity: "7", unit: "un." },
+                { name: "Abacate", quantity: "1", unit: "cx." },
+                { name: "Abacate batido", quantity: "3", unit: "un." },
+                { name: "Tomate", quantity: "0.5", unit: "cx." },
+                { name: "Limão", quantity: "0.5", unit: "cx." }
+              ]
+            },
+            {
+              name: "QUEIJOS E MOLHOS",
+              icon: "🧀",
+              items: [
+                { name: "Barra de bacon", quantity: "0", unit: "barra" },
+                { name: "Bacon", quantity: "2.5", unit: "pct." },
+                { name: "Barra de queijo mussarela", quantity: "7", unit: "pç." },
+                { name: "Pacotes de mussarela ralada", quantity: "0", unit: "pct." },
+                { name: "Barra de Cheddar", quantity: "5", unit: "barra" },
+                { name: "Saquinhos de Creme Cheddar", quantity: "12", unit: "pct." },
+                { name: "Sachês de Cream cheese", quantity: "9", unit: "sachê" },
+                { name: "Saquinhos de Sou cream", quantity: "10", unit: "pct." },
+                { name: "Souer de Ervas", quantity: "0", unit: "un." },
+                { name: "Molho Ranch", quantity: "4", unit: "un." },
+                { name: "Nutela", quantity: "1", unit: "un." },
+                { name: "Manteiga", quantity: "0", unit: "un." },
+                { name: "Doce de leite", quantity: "1", unit: "un." },
+                { name: "Bunhelos", quantity: "0", unit: "un." }
+              ]
+            }
+          ]
+        }
+      }
+    };
+
+    // ==================== ESTADO GLOBAL ====================
+    let currentSectorId = null;
+    let appData = null;
+    let activeStatusFilter = 'todos';
+    let unsubscribeFirestore = null;
+    let cloudSyncTimer = null;
+    let isRemoteUpdate = false;
+
+    // ==================== NORMALIZAÇÃO E DEDUPLICAÇÃO ====================
+    function normalizeData(rawData, sectorCfg) {
+      const base = JSON.parse(JSON.stringify(sectorCfg.defaultData));
+      if (!rawData || !Array.isArray(rawData.categories)) return base;
+
+      rawData.categories.forEach(cat => {
+        if (!Array.isArray(cat.items)) cat.items = [];
+        
+        // Remove itens duplicados pelo nome
+        const seenNames = new Set();
+        cat.items = cat.items.filter(item => {
+          const key = (item.name || '').trim().toLowerCase();
+          if (!key || seenNames.has(key)) return false;
+          seenNames.add(key);
+          return true;
+        });
+
+        cat.items.forEach(item => {
+          if (UNIT_MAP[item.unit]) {
+            item.unit = UNIT_MAP[item.unit];
+          } else if (!item.unit || !UNIDADES_DISPONIVEIS.includes(item.unit)) {
+            item.unit = "un.";
+          }
+        });
+      });
+
+      return {
+        responsavel: typeof rawData.responsavel === 'string' ? rawData.responsavel : base.responsavel,
+        notes: typeof rawData.notes === 'string' ? rawData.notes : base.notes,
+        lastUpdatedAt: rawData.lastUpdatedAt || null,
+        categories: rawData.categories
+      };
+    }
+
+    // ==================== PREVIEW NA TELA INICIAL ====================
+    async function loadSectorPreviews() {
+      for (const sectorKey of ['proteinas', 'hortifruti']) {
+        const cfg = SECTORS_CONFIG[sectorKey];
+        const el = document.getElementById(`preview-${sectorKey}`);
+        if (!el) continue;
+
+        try {
+          const snap = await db.collection('taquito_estoque').doc(cfg.firestoreDoc).get();
+          if (snap.exists) {
+            const d = snap.data();
+            const when = d.lastUpdatedAt ? ` • ${d.lastUpdatedAt}` : '';
+            const who = d.responsavel ? `Por ${d.responsavel}` : 'Salvo na nuvem';
+            el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>${escapeHtml(who)}${escapeHtml(when)}</span>`;
+          } else {
+            el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-taquito-yellow"></span><span>Pronto para primeira contagem</span>`;
+          }
+        } catch (err) {
+          console.warn(`Preview offline para ${sectorKey}:`, err);
+          el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>Modo local disponível</span>`;
+        }
+      }
+    }
+
+    // ==================== SELEÇÃO DE SETOR ====================
+    function selectSector(sectorId) {
+      const cfg = SECTORS_CONFIG[sectorId];
+      if (!cfg) return;
+
+      currentSectorId = sectorId;
+      activeStatusFilter = 'todos';
+
+      document.getElementById('selector-screen').classList.add('hidden');
+      const appScreen = document.getElementById('app-screen');
+      appScreen.classList.remove('hidden');
+      appScreen.classList.add('flex');
+
+      document.getElementById('header-subtitle').textContent = cfg.subtitle;
+      const notesCard = document.getElementById('notes-card');
+      if (cfg.hasNotes) {
+        notesCard.classList.remove('hidden');
+      } else {
+        notesCard.classList.add('hidden');
+      }
+
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      updateFilterButtonsUI('todos');
+
+      // 1. Carrega do localStorage imediatamente
+      try {
+        const cached = localStorage.getItem(cfg.storageKey);
+        appData = normalizeData(cached ? JSON.parse(cached) : null, cfg);
+      } catch (e) {
+        appData = normalizeData(null, cfg);
+      }
+      syncInputsFromData();
+      render();
+      checkScrollFallback();
+
+      // 2. Sincroniza com o Firebase Firestore
+      setSyncBadge('syncing', 'Buscando...');
+      if (unsubscribeFirestore) {
+        unsubscribeFirestore();
+        unsubscribeFirestore = null;
+      }
+
+      const docRef = db.collection('taquito_estoque').doc(cfg.firestoreDoc);
+      unsubscribeFirestore = docRef.onSnapshot((snapshot) => {
+        if (snapshot.exists) {
+          isRemoteUpdate = true;
+          appData = normalizeData(snapshot.data(), cfg);
+          localStorage.setItem(cfg.storageKey, JSON.stringify(appData));
+          syncInputsFromData();
+          render();
+          checkScrollFallback();
+          isRemoteUpdate = false;
+          setSyncBadge('synced', 'Sincronizado');
+        } else {
+          saveToFirebase(false);
+        }
+      }, (error) => {
+        console.error("Erro Firestore onSnapshot:", error);
+        setSyncBadge('offline', 'Offline (Local)');
+      });
+    }
+
+    function backToSelector() {
+      if (unsubscribeFirestore) {
+        unsubscribeFirestore();
+        unsubscribeFirestore = null;
+      }
+      currentSectorId = null;
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('flex');
+      document.getElementById('selector-screen').classList.remove('hidden');
+      loadSectorPreviews();
+    }
+
+    function syncInputsFromData() {
+      if (!appData) return;
+      const respInput = document.getElementById('responsavel-input');
+      if (respInput && document.activeElement !== respInput) {
+        respInput.value = appData.responsavel || '';
+      }
+      const notesInput = document.getElementById('notes-input');
+      if (notesInput && document.activeElement !== notesInput) {
+        notesInput.value = appData.notes || '';
+      }
+      const lastSavedEl = document.getElementById('last-saved-info');
+      if (lastSavedEl) {
+        lastSavedEl.textContent = appData.lastUpdatedAt
+          ? `Último envio: ${appData.lastUpdatedAt}`
+          : 'Último envio: ainda não salvo';
+      }
+    }
+
+    // ==================== PERSISTÊNCIA LOCAL + FIREBASE ====================
+    function setSyncBadge(state, text) {
+      const box = document.getElementById('save-status');
+      const dot = document.getElementById('save-status-dot');
+      const label = document.getElementById('save-status-text');
+      if (!box || !dot || !label) return;
+
+      label.textContent = text;
+      if (state === 'syncing') {
+        box.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-taquito-yellow/15 border border-taquito-yellow/40 text-taquito-yellow text-xs font-semibold shrink-0';
+        dot.className = 'w-2 h-2 rounded-full bg-taquito-yellow animate-ping';
+      } else if (state === 'offline') {
+        box.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-taquito-red/15 border border-taquito-red/40 text-red-400 text-xs font-semibold shrink-0';
+        dot.className = 'w-2 h-2 rounded-full bg-taquito-red';
+      } else {
+        box.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-taquito-green/10 border border-taquito-green/40 text-emerald-400 text-xs font-semibold shrink-0';
+        dot.className = 'w-2 h-2 rounded-full bg-taquito-green';
+      }
+    }
+
+    function scheduleAutoSave() {
+      if (!currentSectorId || !appData || isRemoteUpdate) return;
+      const cfg = SECTORS_CONFIG[currentSectorId];
+
+      try {
+        localStorage.setItem(cfg.storageKey, JSON.stringify(appData));
+      } catch (e) {
+        console.error("Erro localStorage:", e);
+      }
+
+      setSyncBadge('syncing', 'Salvando...');
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(() => {
+        saveToFirebase(false);
+      }, 900);
+    }
+
+    async function saveToFirebase(updateTimestamp = true) {
+      if (!currentSectorId || !appData) return false;
+      const cfg = SECTORS_CONFIG[currentSectorId];
+
+      clearTimeout(cloudSyncTimer);
+      setSyncBadge('syncing', 'Salvando...');
+
+      if (updateTimestamp) {
+        const now = new Date();
+        const d = now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+        const t = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const resp = (appData.responsavel || '').trim();
+        appData.lastUpdatedAt = resp ? `${d} às ${t} (${resp})` : `${d} às ${t}`;
+        syncInputsFromData();
+      }
+
+      try {
+        localStorage.setItem(cfg.storageKey, JSON.stringify(appData));
+        await db.collection('taquito_estoque').doc(cfg.firestoreDoc).set({
+          responsavel: appData.responsavel || '',
+          notes: appData.notes || '',
+          lastUpdatedAt: appData.lastUpdatedAt || null,
+          categories: appData.categories
+        });
+        setSyncBadge('synced', 'Salvo na nuvem');
+        return true;
+      } catch (err) {
+        console.error("Erro ao salvar no Firebase:", err);
+        setSyncBadge('offline', 'Salvo local');
+        return false;
+      }
+    }
+
+    // ==================== REGRAS DE ALERTA E ESTILO ====================
+    function isZeroOnlyAlert(name) {
+      if (!name || !currentSectorId) return false;
+      const n = name.toLowerCase().trim();
+      const keywords = SECTORS_CONFIG[currentSectorId].zeroOnlyKeywords || [];
+      return keywords.some(key => n.includes(key));
+    }
+
+    function isItemAlert(item) {
+      const valNum = parseFloat(String(item.quantity || "0").replace(',', '.')) || 0;
+      if (valNum === 0) return true;
+      if (isZeroOnlyAlert(item.name)) return false;
+      return valNum < 2;
+    }
+
+    function getRowClass(item) {
+      const valNum = parseFloat(String(item.quantity || "0").replace(',', '.')) || 0;
+      const base = 'item-row p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-all rounded-xl border mb-1 ';
+      if (valNum === 0) return base + 'bg-red-950/30 border-taquito-red/60 shadow-sm shadow-red-950/40';
+      if (isItemAlert(item)) return base + 'bg-amber-950/25 border-taquito-yellow/60 shadow-sm shadow-amber-950/30';
+      return base + 'bg-slate-950/60 border-slate-800/80 hover:bg-slate-800/30';
+    }
+
+    function getInputClass(item) {
+      const valNum = parseFloat(String(item.quantity || "0").replace(',', '.')) || 0;
+      const base = 'w-16 bg-slate-950 border rounded-xl px-2 py-2 text-center font-extrabold text-sm focus:outline-none focus:border-taquito-yellow transition-colors shadow-inner ';
+      if (valNum === 0) return base + 'border-taquito-red/70 text-taquito-red font-black';
+      if (isItemAlert(item)) return base + 'border-taquito-yellow/70 text-taquito-yellow font-black';
+      return base + 'border-slate-700/80 text-emerald-400 font-normal';
+    }
+
+    function getStatusBadge(item) {
+      const valNum = parseFloat(String(item.quantity || "0").replace(',', '.')) || 0;
+      if (valNum === 0) {
+        return `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-taquito-red/20 text-red-400 border border-taquito-red/50 flex items-center gap-1 shadow-sm animate-pulse">🔴 ZERADO</span>`;
+      }
+      if (isItemAlert(item)) {
+        return `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-taquito-yellow/20 text-amber-300 border border-taquito-yellow/50 flex items-center gap-1 shadow-sm">⚠️ ATENÇÃO</span>`;
+      }
+      return '';
+    }
+
+    // ==================== INTERAÇÕES DE CONTAGEM ====================
+    function updateFilterButtonsUI(filter) {
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        if (btn.dataset.filter === filter) {
+          btn.className = 'filter-btn px-3 py-1.5 rounded-lg bg-taquito-yellow text-slate-950 font-bold border border-taquito-yellow/80 transition-all flex items-center gap-1 shrink-0';
+        } else {
+          btn.className = 'filter-btn px-3 py-1.5 rounded-lg bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 transition-all flex items-center gap-1 shrink-0';
+        }
+      });
+    }
+
+    function setStatusFilter(filter) {
+      activeStatusFilter = filter;
+      updateFilterButtonsUI(filter);
+      render();
+      checkScrollFallback();
+    }
+
+    function handleSearchInput() {
+      const val = document.getElementById('search-input').value;
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (val.length > 0) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+      render();
+      checkScrollFallback();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('search-input');
+      input.value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      render();
+      checkScrollFallback();
+    }
+
+    function updateNotes(val) {
+      if (!appData) return;
+      appData.notes = val;
+      scheduleAutoSave();
+    }
+
+    function updateResponsavel(val) {
+      if (!appData) return;
+      appData.responsavel = val;
+      scheduleAutoSave();
+    }
+
+    function adjustQuantity(catIdx, itemIdx, delta) {
+      if (!appData) return;
+      let valStr = String(appData.categories[catIdx].items[itemIdx].quantity || "0").replace(',', '.');
+      let num = parseFloat(valStr);
+      if (isNaN(num)) num = 0;
+
+      const unit = appData.categories[catIdx].items[itemIdx].unit;
+      const step = (valStr.includes('.') || unit === 'cx.' || unit === '½ cx.') ? 0.5 : 1;
+      let newNum = num + (delta * step);
+      if (newNum < 0) newNum = 0;
+
+      appData.categories[catIdx].items[itemIdx].quantity = String(Math.round(newNum * 100) / 100);
+      scheduleAutoSave();
+      render();
+    }
+
+    function setItemQuantity(catIdx, itemIdx, val, inputEl) {
+      if (!appData) return;
+      appData.categories[catIdx].items[itemIdx].quantity = val;
+      scheduleAutoSave();
+
+      if (inputEl) {
+        const row = inputEl.closest('.item-row');
+        if (row) {
+          const item = appData.categories[catIdx].items[itemIdx];
+          row.className = getRowClass(item);
+          inputEl.className = getInputClass(item);
+          updateSummary();
+          const badgeContainer = row.querySelector('.status-badge-container');
+          if (badgeContainer) badgeContainer.innerHTML = getStatusBadge(item);
+        }
+      }
+    }
+
+    function setItemUnit(catIdx, itemIdx, unitVal) {
+      if (!appData) return;
+      appData.categories[catIdx].items[itemIdx].unit = unitVal;
+      scheduleAutoSave();
+    }
+
+    function updateSummary() {
+      if (!appData) return;
+      let total = 0, alerts = 0, zeros = 0;
+      appData.categories.forEach(cat => cat.items.forEach(item => {
+        total++;
+        if (isItemAlert(item)) alerts++;
+        if ((parseFloat(String(item.quantity || "0").replace(',', '.')) || 0) === 0) zeros++;
+      }));
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set('sum-total', total);
+      set('sum-alert', alerts);
+      set('sum-zero', zeros);
+    }
+
+    function render() {
+      if (!appData) return;
+      updateSummary();
+      const container = document.getElementById('categories-container');
+      const searchFilter = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
+      if (!container) return;
+      container.innerHTML = '';
+
+      appData.categories.forEach((cat, catIdx) => {
+        const filteredItems = cat.items.map((item, originalIdx) => ({ item, originalIdx }))
+          .filter(({ item }) => {
+            const matchSearch = item.name.toLowerCase().includes(searchFilter) || item.unit.toLowerCase().includes(searchFilter);
+            if (!matchSearch) return false;
+            const valNum = parseFloat(String(item.quantity || "0").replace(',', '.')) || 0;
+            if (activeStatusFilter === 'criticos') return isItemAlert(item);
+            if (activeStatusFilter === 'zerados') return valNum === 0;
+            return true;
+          });
+
+        if (filteredItems.length === 0) return;
+
+        const catCard = document.createElement('div');
+        catCard.className = 'bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg';
+
+        const catHeader = document.createElement('div');
+        catHeader.className = 'bg-slate-800/80 px-4 py-3 border-b border-slate-800 flex items-center justify-between border-l-4 border-l-taquito-red';
+        catHeader.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="text-base">${cat.icon || '📦'}</span>
+            <h2 class="font-brand font-bold text-sm text-slate-100 uppercase tracking-wider">${escapeHtml(cat.name)}</h2>
+          </div>
+          <span class="text-[11px] font-bold text-taquito-yellow bg-taquito-yellow/10 border border-taquito-yellow/30 px-2.5 py-0.5 rounded-full">
+            ${filteredItems.length} itens
+          </span>
+        `;
+        catCard.appendChild(catHeader);
+
+        const itemList = document.createElement('div');
+        itemList.className = 'p-2 space-y-1';
+
+        filteredItems.forEach(({ item, originalIdx }) => {
+          const itemRow = document.createElement('div');
+          itemRow.className = getRowClass(item);
+
+          const unitOptions = UNIDADES_DISPONIVEIS.map(u => 
+            `<option value="${u}" ${item.unit === u ? 'selected' : ''}>${u}</option>`
+          ).join('');
+
+          itemRow.innerHTML = `
+            <div class="flex-1 min-w-0 flex items-center justify-between sm:justify-start gap-2">
+              <span class="font-extrabold text-base text-slate-100 tracking-wide truncate">${escapeHtml(item.name)}</span>
+              <div class="status-badge-container shrink-0">
+                ${getStatusBadge(item)}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 justify-between sm:justify-end">
+              <div class="relative">
+                <select 
+                  onchange="setItemUnit(${catIdx}, ${originalIdx}, this.value)"
+                  class="custom-select appearance-none bg-slate-950 border border-slate-800 text-slate-400 font-medium text-[11px] rounded-lg px-2 py-1 focus:outline-none focus:border-taquito-yellow transition-colors shadow-inner cursor-pointer"
+                  title="Unidade"
+                >
+                  ${unitOptions}
+                </select>
+              </div>
+
+              <div class="flex items-center gap-1">
+                <button 
+                  onclick="adjustQuantity(${catIdx}, ${originalIdx}, -1)" 
+                  class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 border border-slate-700 text-slate-200 font-extrabold text-lg flex items-center justify-center transition-all shadow-sm active:scale-95"
+                  title="Diminuir"
+                >
+                  -
+                </button>
+
+                <input 
+                  type="text" 
+                  inputmode="decimal"
+                  value="${escapeHtml(item.quantity)}" 
+                  oninput="setItemQuantity(${catIdx}, ${originalIdx}, this.value, this)"
+                  class="${getInputClass(item)}"
+                  placeholder="0"
+                />
+
+                <button 
+                  onclick="adjustQuantity(${catIdx}, ${originalIdx}, 1)" 
+                  class="w-9 h-9 rounded-xl bg-taquito-red hover:bg-taquito-redHover active:bg-red-800 border border-red-500 text-white font-extrabold text-lg flex items-center justify-center transition-all shadow-md active:scale-95"
+                  title="Aumentar"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          `;
+          itemList.appendChild(itemRow);
+        });
+
+        catCard.appendChild(itemList);
+        container.appendChild(catCard);
+      });
+
+      if (container.children.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4 bg-slate-900 border border-slate-800 rounded-2xl">
+            <p class="text-slate-400 text-xs">Nenhum item encontrado no filtro selecionado.</p>
+          </div>
+        `;
+      }
+    }
+
+    function escapeHtml(text) {
+      if (text === null || text === undefined) return '';
+      return text.toString().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // ==================== WHATSAPP + SALVAMENTO UNIFICADO ====================
+    function generateWhatsAppText(onlyAlerts = false) {
+      const cfg = SECTORS_CONFIG[currentSectorId];
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const resp = appData.responsavel ? appData.responsavel.trim() : "Não informado";
+
+      let totalItems = 0;
+      let atencaoCount = 0;
+      appData.categories.forEach(cat => {
+        cat.items.forEach(item => {
+          totalItems++;
+          if (isItemAlert(item)) atencaoCount++;
+        });
+      });
+
+      const lines = [];
+      lines.push("🇲🇽 *TAQUITO EL MEXICANITO*");
+      lines.push(onlyAlerts ? `🛒 *FALTANDO / ATENÇÃO (${cfg.id.toUpperCase()})*` : `📋 *${cfg.whatsappTitle}*`);
+      lines.push(`📅 *Data:* ${dateStr} às ${timeStr}`);
+      lines.push(`👨‍🍳 *Responsável:* ${resp}`);
+      lines.push(`📊 *RESUMO:* ⚠️ ${atencaoCount} em atenção | Total: ${totalItems} itens`);
+      lines.push("");
+
+      if (cfg.hasNotes) {
+        const notes = (appData.notes || "").trim();
+        if (notes) {
+          lines.push("📝 *AVISOS*");
+          notes.split("\n").forEach(l => lines.push(l));
+          lines.push("");
+        }
+      }
+
+      appData.categories.forEach(cat => {
+        const catItems = onlyAlerts ? cat.items.filter(isItemAlert) : cat.items;
+        if (catItems.length === 0) return;
+        lines.push(`${cat.icon || '📦'} *${cat.name.toUpperCase()}*`);
+        catItems.forEach(item => {
+          const qty = (item.quantity !== undefined && item.quantity.toString().trim() !== '') ? item.quantity : '0';
+          const unit = item.unit || 'un.';
+          if (isItemAlert(item)) {
+            lines.push(`⚠️ *${item.name}*: ${qty} ${unit}`);
+          } else {
+            lines.push(`*${item.name}*: ${qty} ${unit}`);
+          }
+        });
+        lines.push("");
+      });
+
+      lines.push(`_Enviado pelo ${cfg.appFooter}_`);
+      return lines.join("\n").trim();
+    }
+
+    function legacyCopy(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (err) { console.error(err); }
+      document.body.removeChild(textarea);
+      return ok;
+    }
+
+    async function copyTextToClipboard(text) {
+      let ok = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        } catch (e) {
+          ok = false;
+        }
+      }
+      if (!ok) ok = legacyCopy(text);
+      return ok;
+    }
+
+    // BOTÃO ÚNICO: SALVA NO FIREBASE E COPIA PARA O WHATSAPP
+    async function saveAndCopyWhatsApp(onlyAlerts = false) {
+      const text = generateWhatsAppText(onlyAlerts);
+      const copied = await copyTextToClipboard(text);
+      const savedCloud = await saveToFirebase(true);
+
+      if (copied && savedCloud) {
+        showToast('Salvo na nuvem e copiado pro WhatsApp! ✅📋');
+      } else if (copied && !savedCloud) {
+        showToast('Salvo no aparelho e copiado pro WhatsApp! 📋');
+      } else {
+        showToast('Não foi possível copiar o texto.', 'error');
+      }
+    }
+
+    // SALVA NO FIREBASE E ABRE DIRETO NO WHATSAPP
+    async function saveAndOpenWhatsAppDirect() {
+      const text = generateWhatsAppText(false);
+      await copyTextToClipboard(text);
+      await saveToFirebase(true);
+      const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+      window.open(url, '_blank');
+    }
+
+    // ==================== CONTROLE DA BARRA INFERIOR E MODAIS ====================
+    function updateDateTimeDisplay() {
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const el = document.getElementById('current-datetime');
+      if (el) el.textContent = `${dateStr} ${timeStr}`;
+    }
+
+    function showCopyButton() {
+      const copyContainer = document.getElementById('copy-button-container');
+      if (copyContainer) {
+        copyContainer.classList.remove('translate-y-full', 'opacity-0', 'pointer-events-none');
+        copyContainer.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
+      }
+    }
+
+    function hideCopyButton() {
+      const copyContainer = document.getElementById('copy-button-container');
+      if (copyContainer) {
+        copyContainer.classList.add('translate-y-full', 'opacity-0', 'pointer-events-none');
+        copyContainer.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
+      }
+    }
+
+    function checkScrollFallback() {
+      if (!currentSectorId) return;
+      const scrollPosition = window.innerHeight + window.scrollY;
+      const docHeight = document.documentElement.scrollHeight;
+      if (docHeight <= window.innerHeight + 60 || scrollPosition >= docHeight - 140) {
+        showCopyButton();
+      } else {
+        hideCopyButton();
+      }
+    }
+
+    function initScrollObserver() {
+      const sentinel = document.getElementById('bottom-sentinel');
+      if (!sentinel) return;
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) showCopyButton();
+          else checkScrollFallback();
+        });
+      }, { threshold: 0.1 });
+      observer.observe(sentinel);
+      window.addEventListener('scroll', checkScrollFallback);
+      window.addEventListener('resize', checkScrollFallback);
+    }
+
+    function openResetModal() {
+      const modal = document.getElementById('reset-modal');
+      if (modal) {
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+        modal.classList.add('opacity-100', 'pointer-events-auto');
+      }
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('reset-modal');
+      if (modal) {
+        modal.classList.add('opacity-0', 'pointer-events-none');
+        modal.classList.remove('opacity-100', 'pointer-events-auto');
+      }
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeResetModal(); });
+    document.addEventListener('click', e => { if (e.target && e.target.id === 'reset-modal') closeResetModal(); });
+
+    async function executeClearQuantities() {
+      if (!confirm('Zerar todas as quantidades deste setor?')) return;
+      appData.categories.forEach(cat => {
+        cat.items.forEach(item => { item.quantity = "0"; });
+      });
+      render();
+      closeResetModal();
+      await saveToFirebase(false);
+      showToast('Quantidades zeradas e salvas!');
+    }
+
+    async function executeFullReset() {
+      if (!confirm('Restaurar a lista padrão? Isso substitui a contagem atual deste setor.')) return;
+      const cfg = SECTORS_CONFIG[currentSectorId];
+      appData = normalizeData(null, cfg);
+      syncInputsFromData();
+      render();
+      closeResetModal();
+      await saveToFirebase(false);
+      showToast('Estoque restaurado para o padrão!');
+    }
+
+    let toastTimeout = null;
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      const toastIcon = document.getElementById('toast-icon');
+      if (!toast || !toastMsg) return;
+
+      toastMsg.textContent = msg;
+      toastIcon.textContent = type === 'error' ? '❌' : '✓';
+
+      if (type === 'error') {
+        toast.classList.remove('bg-taquito-green', 'border-emerald-400');
+        toast.classList.add('bg-taquito-red', 'border-red-400');
+      } else {
+        toast.classList.remove('bg-taquito-red', 'border-red-400');
+        toast.classList.add('bg-taquito-green', 'border-emerald-400');
+      }
+
+      toast.classList.remove('opacity-0', 'pointer-events-none', '-translate-y-2');
+      toast.classList.add('opacity-100', 'pointer-events-auto', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0');
+      }, 2800);
+    }
+
+    // ==================== BOOT ====================
+    updateDateTimeDisplay();
+    setInterval(updateDateTimeDisplay, 30000);
+    initScrollObserver();
+    loadSectorPreviews();
+  </script>
+</body>
+</html>
